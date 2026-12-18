@@ -56,7 +56,16 @@ export interface Go2rtcPorts {
   // host_network): go2rtc otherwise advertises its internal Docker IP, which the browser can't reach.
   // With host networking this is empty (go2rtc sees the real interface itself).
   candidateIp?: string;
+  // Bind the API and the RTSP server to 127.0.0.1 only. The ingress panel (src/ingress.ts) and the
+  // media helper already reach go2rtc over loopback, so this closes the LAN-facing, unauthenticated
+  // API entirely; the cost is that a WebRTC Card pointing its `server:` at the host:port stops working
+  // (use the ingress panel instead). The WebRTC media port stays on the LAN, a browser needs it.
+  localOnly?: boolean;
 }
+
+/** The address go2rtc binds for a port: loopback only when `localOnly`, else every interface. */
+export const bindAddr = (ports: Go2rtcPorts, port: number): string =>
+  ports.localOnly ? `127.0.0.1:${port}` : `:${port}`;
 
 /** The go2rtc `webrtc:` config line - adds an explicit ICE candidate when candidateIp is set
  *  (bridge networking), otherwise just listens (host networking, go2rtc gathers its own). */
@@ -131,9 +140,9 @@ export function go2rtcConfig(
   }
   return [
     `app: { modules: ${yamlList(MODULES)} }`,
-    `api: { listen: ":${ports.api}", allow_paths: ${yamlList(API_PATHS)} }`,
+    `api: { listen: "${bindAddr(ports, ports.api)}", allow_paths: ${yamlList(API_PATHS)} }`,
     `exec: { allow_paths: ${yamlList(talk ? [STREAM_SCRIPT, TALK_SCRIPT] : [STREAM_SCRIPT])} }`,
-    `rtsp: { listen: ":${ports.rtsp}" }`,
+    `rtsp: { listen: "${bindAddr(ports, ports.rtsp)}" }`,
     webrtcListen(ports),
     // go2rtc forwards an exec source's stderr to its log ONLY when the exec module logs at debug;
     // without this what stream.sh and talk.sh say (a refused argument, a refused call) is never seen.

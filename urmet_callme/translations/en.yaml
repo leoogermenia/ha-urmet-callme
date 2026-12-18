@@ -51,6 +51,12 @@ configuration:
   go2rtc_webrtc_port:
     name: go2rtc WebRTC port
     description: Port for the embedded go2rtc WebRTC endpoint (video only, default 8555).
+  go2rtc_local_only:
+    name: go2rtc local only
+    description: >-
+      Bind go2rtc's API and RTSP server to 127.0.0.1 so nothing on the LAN can reach them (video only,
+      default off). The camera panel in the Home Assistant sidebar keeps working; a WebRTC Card whose
+      server points at this host stops working.
   door_open_2voice_keepalive:
     name: 2Voice keep-alive (seconds)
     description: >-

@@ -67,6 +67,11 @@ is the path that works.
    options (turn on **Show unused optional configuration options** to see them) to free ports (e.g. `11984`/`18554`/`18555`) and point the card's `server:` at the API port
    you set. Both go2rtc instances then coexist.
 
+   **Don't need the card?** Set `go2rtc_local_only: true`: go2rtc's API and RTSP server then listen on
+   127.0.0.1 only, nothing on the LAN can reach them, and the sidebar camera panel (ingress) keeps
+   working. A WebRTC Card pointed at `server: host:1984` will no longer connect. The WebRTC media port
+   stays on the LAN.
+
    **Point the card at the add-on's go2rtc (`server: …:1984`), not at HA's built-in go2rtc via a
    `url: rtsp://…:8554` source.** The add-on's go2rtc waits for the video track before answering, so
    the first open comes up cleanly; routing through HA's go2rtc instead was unreliable (intermittent

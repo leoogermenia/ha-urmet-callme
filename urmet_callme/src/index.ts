@@ -113,6 +113,7 @@ async function loadConfig(): Promise<Config> {
         o.go2rtc_webrtc_port ?? process.env.GO2RTC_WEBRTC_PORT ?? 8555,
       ),
       candidateIp: (process.env.WEBRTC_IP || "").trim() || undefined,
+      localOnly: Boolean(o.go2rtc_local_only ?? false),
     },
   };
 }

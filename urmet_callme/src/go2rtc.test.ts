@@ -83,3 +83,12 @@ test("webrtcListen adds a candidate only in bridge networking", () => {
     'webrtc: { listen: ":8555", candidates: [ "192.168.1.5:8555" ] }',
   );
 });
+
+test("localOnly binds the API and RTSP to loopback, leaves WebRTC on the LAN", () => {
+  const cfg = go2rtcConfig(1, 45123, { ...ports, localOnly: true });
+  assert.match(cfg, /^api: \{ listen: "127\.0\.0\.1:1984", allow_paths: /m);
+  assert.match(cfg, /^rtsp: \{ listen: "127\.0\.0\.1:8554" \}$/m);
+  assert.match(cfg, /^webrtc: \{ listen: ":8555" \}$/m);
+  // default unchanged
+  assert.match(go2rtcConfig(1, 45123, ports), /^rtsp: \{ listen: ":8554" \}$/m);
+});

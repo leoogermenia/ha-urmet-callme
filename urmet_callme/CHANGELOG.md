@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0-local.1
+
+- **New option `go2rtc_local_only` (off by default).** Binds go2rtc's API and RTSP server to
+  127.0.0.1, closing the unauthenticated LAN API. The ingress camera panel is unaffected; a WebRTC Card
+  that connects to `host:1984` is not.
+
 ## 1.6.0
 
 - **Two-way audio (experimental; tested on an Ipercom panel, 2Voice untested).** New option `two_way_audio` (off by default,
