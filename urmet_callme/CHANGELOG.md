@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0-local.2
+
+- **2Voice: a camera call placed right after another one ended now waits out the station's release
+  pause.** With a viewer still attached, "hang up" (or the station's own BYE) made go2rtc ask for a
+  new call within ~50 ms, and the station declined it (it had not released the line yet), several
+  times in a row, leaving the viewer with no picture. The helper now places that call 2.5 s
+  (`STATION_REDIAL_DELAY_MS`) after the last one ended, and a decline is retried like a camera
+  switch's. Not yet confirmed on hardware.
+
 ## 1.6.0-local.1
 
 - **New option `go2rtc_local_only` (off by default).** Binds go2rtc's API and RTSP server to

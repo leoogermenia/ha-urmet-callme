@@ -112,6 +112,7 @@ static long long g_switch_next_ms = 0; /* when the next '3' (or the closing '4')
 static int g_n_waiting = 0;        /* 'N' commands awaiting their RESULT line */
 static time_t g_switch_vfu_until = 0; /* keyframe nudges for the new panel's picture until then */
 static long long g_redial_at_ms = 0;  /* don't place the re-dial before this */
+static long long g_last_end_ms = 0;   /* when the last call was released (bye_call): a new one waits out the pause */
 static int g_redial_tries = 0;        /* re-dial attempts left for this switch */
 #define REDIAL_TRIES 3
 /* The app's swap pause (Uin CallStateSwapCamerasTwoVoice): after each '3' it waits 3 s before it is
@@ -473,6 +474,7 @@ static void bye_call(LinphoneCore *lc) {
    * its targets: the next call carries the picture. The pending one waits the re-dial pause from
    * here: the station declines a call placed right after the last one ended. */
   if (g_cam_pending) g_redial_at_ms = now_ms() + redial_delay_ms();
+  g_last_end_ms = now_ms();
   if (g_cam_on && !g_redial_req && !g_redialing && !g_cam_pending)
     camera_off("the call carrying the picture ended");
 }
@@ -615,6 +617,18 @@ static void camera_on(LinphoneCore *lc, const char *out_uri, long long now, long
     slog("[station] camera: the call up is audio only -> ending it and placing a camera call\n");
     g_cam_pending = 1; /* keeps the camera on and its targets through bye_call, which schedules it */
     bye_call(lc);
+    slog("CAMERA ok\n");
+    return;
+  }
+  /* A viewer that was still attached when a call ended (the 'hang up' button, or the station's own BYE)
+   * asks for a new one at once, and the station declines a call placed ~100 ms after the previous one
+   * ended: it has not released the line yet. Wait out the same pause a camera switch does; the pending
+   * path then also retries a decline instead of leaving the viewer with nothing. */
+  if (g_last_end_ms && now - g_last_end_ms < redial_delay_ms()) {
+    g_cam_pending = 1;
+    g_redial_at_ms = g_last_end_ms + redial_delay_ms();
+    slog("[station] camera: the last call ended %lld ms ago -> placing the camera call in %lld ms\n",
+         now - g_last_end_ms, g_redial_at_ms - now);
     slog("CAMERA ok\n");
     return;
   }
