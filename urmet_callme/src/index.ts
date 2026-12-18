@@ -287,7 +287,10 @@ async function main() {
   // panel forwards the call). Harmless if MQTT is absent - it still logs the ring.
   if (cfg.doorbell) {
     try {
-      await callme.startDoorbell((r) => bridge?.ringDoorbell(r));
+      await callme.startDoorbell(
+        (r) => bridge?.ringDoorbell(r),
+        (e) => bridge?.ringEnded(e),
+      );
     } catch (e) {
       log.warn(`doorbell setup failed: ${(e as Error).message}`);
     }

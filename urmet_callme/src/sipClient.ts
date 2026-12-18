@@ -1,6 +1,7 @@
 // Minimal SIP-over-TLS client. One persistent TLS socket carries REGISTER + all
 // out-of-dialog MESSAGEs + inbound replies, so Flexisip trusts them (connection
 // trust - a fresh connection is rejected 503). No media; door-open is MESSAGE-only.
+import { newestMissedTs } from "./ringOutcome.js";
 import { createHash, randomBytes } from "node:crypto";
 import * as tls from "node:tls";
 import { logger } from "./logger.js";
@@ -170,6 +171,13 @@ export class SipClient {
     headers: Record<string, string>;
     callId: string;
   }) => void;
+
+  /** Fires when an inbound call ends: a CANCEL (`reason` is its Reason header, if any) or a BYE. */
+  onCallEnd?: (info: { callId: string; reason?: string }) => void;
+
+  /** Fires on an inbound `get_missed_calls_resp` MESSAGE: the station's own missed-call list, sent
+   *  about a second after a ring that nobody answered. `newestTs` is its newest entry (seconds). */
+  onMissedCalls?: (newestTs: number) => void;
 
   /** Fires on an inbound `introduction_resp` MESSAGE. Phase-B call-forwarding devices (1083/58A
    *  family) answer an `introduction_req` (sent to the shared account) with their MAC and a human
@@ -465,10 +473,12 @@ export class SipClient {
       // that was answered by someone else can be told apart from one nobody picked up.
       const why = headers["reason"];
       log.info(`inbound call ${callId} canceled/ended${why ? ` (Reason: ${why})` : " (no Reason header)"}`);
+      this.onCallEnd?.({ callId, reason: why });
     } else if (method === "BYE") {
       this.respondTo(headers, 200, "OK");
       this.invites.delete(callId);
       log.info(`inbound call ${callId} ended (BYE)`);
+      this.onCallEnd?.({ callId });
     } else if (method === "ACK")
       log.info(`inbound ACK for ${callId} - call established`);
   }
@@ -513,6 +523,11 @@ export class SipClient {
     // it by type via the hook rather than by id-correlation. Other replies correlate by body id.
     if (obj.type === "introduction_resp" && this.onIntroduction) {
       this.onIntroduction({ mac: obj.mac || "", name: obj.name || "" });
+      return;
+    }
+    const missedTs = newestMissedTs(obj);
+    if (missedTs !== undefined) {
+      this.onMissedCalls?.(missedTs);
       return;
     }
     const cb = this.pendingMsg.get(obj.id);

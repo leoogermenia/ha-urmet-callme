@@ -10,7 +10,7 @@
 import mqtt, { IClientOptions, MqttClient } from "mqtt";
 import { Announcer, type TalkTarget } from "./announce.js";
 import { CallMe } from "./callme.js";
-import { DoorbellRing } from "./doorbell.js";
+import { DoorbellEnd, DoorbellRing } from "./doorbell.js";
 import { Door } from "./ipercom.js";
 import { logger } from "./logger.js";
 import { uriUser } from "./sipClient.js";
@@ -457,7 +457,7 @@ export class MqttBridge {
     this.publishEntity("event", uid, {
       name,
       state_topic: `urmet/callme/${uid}/event`,
-      event_types: ["ring"],
+      event_types: ["ring", "answered", "missed"],
       device_class: "doorbell",
       device: this.deviceFor(placeId, placeName, model),
     });
@@ -520,6 +520,27 @@ export class MqttBridge {
         `doorbell ring from ${topo} matched no door in place ${ring.placeId}; ` +
           `fired on all ${targets.length} door(s) there`,
       );
+  }
+
+  /** Fire `answered` or `missed` on the doorbell entity of the ring that just ended, so an automation
+   *  can drop its "open?" notification, or raise a missed-call one. `via` says how it was told apart
+   *  (see ringOutcome.ts); it is information, not something to branch on. */
+  ringEnded(end: DoorbellEnd) {
+    if (!this.client) return;
+    const { ring, outcome, durationS } = end;
+    const c = canonTopo(uriUser(ring.from));
+    const inPlace = this.doorbells.filter((db) => db.placeId === ring.placeId);
+    const matched = inPlace.filter((db) => db.topologyCanon === c);
+    const targets = matched.length ? matched : inPlace;
+    const payload = JSON.stringify({
+      event_type: outcome.kind,
+      via: outcome.via,
+      duration_s: durationS,
+      caller: ring.caller,
+      ...(ring.callerId ? { caller_id: ring.callerId } : {}),
+      ...(ring.callerType ? { caller_type: ring.callerType } : {}),
+    });
+    for (const t of targets) this.client.publish(`urmet/callme/${t.uid}/event`, payload);
   }
 
   /** A message on a command topic runs that entity's handler. Unknown topics are ignored. */

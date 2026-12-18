@@ -33,6 +33,17 @@ conditions:
     value_template: "{{ trigger.to_state.attributes.caller_id == 'mcp' }}"
 ``` Each ring is recorded in the HA logbook; automations trigger on the event.
 
+**Who answered: `answered` and `missed`.** When a ring ends, the same entity fires **`answered`** (someone took the call, in the app or at the monitor) or **`missed`** (nobody did), so an automation can remove its "open?" notification, or raise a missed-call one only when nobody answered. The payload has `via` (how it was told apart: `other_device`, `station`, `station_log` or `timeout`), `duration_s`, `caller` and, when known, `caller_id`. How it is decided, measured on a 1760/16U (fw 1.4.0-34): a ring answered in the app ends with "Call completed elsewhere"; one answered at the monitor ends early and the station records no missed call; one nobody answered runs about 59 s and the station then sends its missed-call list, which the add-on reads (a ring that ran its full length with no list also counts as missed). Opening the door from the monitor without answering is a missed ring. The decision comes up to about 4 s after the ring ends. Other models may behave differently; the add-on logs each result as `ring <id>: answered|missed (...)`.
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.casa_doorbell
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'missed' }}"
+```
+
 **Important - this only works when your indoor monitor is set to "remote".** The panel forwards the ring to the CallMe account only in remote mode; in home mode it rings locally and nothing reaches the add-on (or the app). Set the monitor to remote for HA to receive doorbell rings.
 
 The add-on never answers the doorbell call for the ring notification (no media needed), so your phone is undisturbed. Disable the feature with the `doorbell` option. The camera video stream is a separate, opt-in feature (see **Video** below). Past rings are visible in the doorbell event's history (HA logbook).

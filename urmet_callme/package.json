@@ -1,6 +1,6 @@
 {
   "name": "urmet-callme-addon",
-  "version": "1.6.0-local.4",
+  "version": "1.6.0-local.5",
   "private": true,
   "type": "module",
   "scripts": {

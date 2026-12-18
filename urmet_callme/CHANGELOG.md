@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0-local.5
+
+- **Doorbell: `answered` and `missed` events.** The doorbell event entity now fires `answered` or
+  `missed` when a ring ends, next to `ring` (same entity ids, `event_types` gains two values). Measured
+  on a 1760/16U (fw 1.4.0-34): a ring answered in the app ends with `Call completed elsewhere`; one
+  answered at the monitor ends early with no reason and no missed-call record; one nobody answered ends
+  after about 59 s and the station then sends its own missed-call list (`get_missed_calls_resp`), which
+  the add-on now reads. `missed` is only sent when the station lists the ring, or when a ring ran its
+  full length with no list, so a ring somebody answered does not raise a missed-call notification. The
+  payload carries `via` (how it was told apart), `duration_s`, `caller` and, when known, `caller_id`.
+  Based on four rings; not yet seen on other models.
+
 ## 1.6.0-local.4
 
 - **`redact_logs` (on by default): the add-on log can be shared.** E-mail addresses, SIP user ids,

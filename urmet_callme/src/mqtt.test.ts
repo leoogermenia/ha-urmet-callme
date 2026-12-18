@@ -72,7 +72,7 @@ test("publishes one button per relay and one doorbell per entrance, with stable 
   assert.equal(fake.config("button", "urmet_dev_1_8_gate"), undefined); // no gate_name -> no gate
   const bell = fake.config("event", "urmet_dev_1_7_doorbell")!;
   assert.equal(bell.device_class, "doorbell");
-  assert.deepEqual(bell.event_types, ["ring"]);
+  assert.deepEqual(bell.event_types, ["ring", "answered", "missed"]);
   assert.equal(bell.command_topic, undefined); // events are not commandable
   assert.deepEqual(
     fake.subscribed.sort(),
@@ -282,6 +282,38 @@ test("ringDoorbell adds the Subject's caller id and type when the ring carries t
   assert.equal(ev.caller_type, "callingstation_caller");
   b.ringDoorbell({ placeId: "dev-1", from: '"Casa" <sip:st@sip.urmet.com>', caller: "Casa" });
   assert.ok(!("caller_id" in ring()[1]), "no Subject, no extra attributes");
+});
+
+test("ringEnded fires answered / missed on the ring's own doorbell", async () => {
+  const fake = new FakeMqtt();
+  const { b } = bridge(fake);
+  await b.start([], [], [{ placeId: "dev-1", name: "Casa", station: "st" }]);
+  const last = () => {
+    const p = fake.published.filter((x) => x.topic.endsWith("/event") && x.payload).pop()!;
+    return [p.topic, JSON.parse(p.payload)];
+  };
+  const ring = {
+    placeId: "dev-1",
+    from: '"Casa" <sip:st@sip.urmet.com>',
+    caller: "Casa",
+    callerId: "mcs",
+    callerType: "callingstation_caller",
+  };
+  b.ringEnded({ ring, outcome: { kind: "missed", via: "station_log" }, durationS: 31.4 });
+  let [topic, ev] = last();
+  assert.equal(topic, "urmet/callme/urmet_dev_1_2voice_doorbell/event");
+  assert.deepEqual(ev, {
+    event_type: "missed",
+    via: "station_log",
+    duration_s: 31.4,
+    caller: "Casa",
+    caller_id: "mcs",
+    caller_type: "callingstation_caller",
+  });
+  b.ringEnded({ ring, outcome: { kind: "answered", via: "other_device" }, durationS: 4 });
+  [, ev] = last();
+  assert.equal(ev.event_type, "answered");
+  assert.equal(ev.via, "other_device");
 });
 
 test("stop publishes a retained offline before disconnecting", async () => {

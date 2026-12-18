@@ -3,7 +3,7 @@
 // listeners, stationDiscovery.ts for the phase-B place the cloud does not list). index.ts talks to
 // this one object; the modules behind it never see each other.
 import { Cloud, InstanceAccount, isPowerDown } from "./cloud.js";
-import { DoorbellListeners, DoorbellRing } from "./doorbell.js";
+import { DoorbellEnd, DoorbellListeners, DoorbellRing } from "./doorbell.js";
 import { AvailableDevice, DeviceCallOpts, Door, IpercomGateway } from "./ipercom.js";
 import { logger, redact } from "./logger.js";
 import { Place } from "./place.js";
@@ -128,11 +128,11 @@ export class CallMe {
    *  and is tapped there. Only fires when the monitor is set to "remote" - that's when the panel
    *  forwards the call. We ring but never answer (no media) and never decline, so the phone is
    *  undisturbed. */
-  async startDoorbell(onRing: (r: DoorbellRing) => void): Promise<void> {
+  async startDoorbell(onRing: (r: DoorbellRing) => void, onEnd?: (e: DoorbellEnd) => void): Promise<void> {
     const synthesized = this.places.filter((p) => p.synthesized);
     if (synthesized.length) this.stations.listenRing(this.sip, onRing);
     this.doorbell = new DoorbellListeners(this.realm);
-    await this.doorbell.start(this.places.filter((p) => !p.synthesized), onRing);
+    await this.doorbell.start(this.places.filter((p) => !p.synthesized), onRing, onEnd);
   }
 
   /** Keepalive / re-register the doorbell listeners; call from the maintenance loop. */
