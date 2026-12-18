@@ -95,6 +95,12 @@ configuration:
   log_level:
     name: Log level
     description: How much detail to log (debug, info, warn, error).
+  redact_logs:
+    name: Hide personal data in the log
+    description: >-
+      Masks e-mail addresses, SIP and place ids, push tokens, digest credentials and public IP
+      addresses in the add-on log, so it can be shared. The same value gets the same short tag all
+      through a log. On by default; turn it off to see the raw values when debugging.
   mqtt_url:
     name: MQTT URL (optional)
     description: Override the MQTT broker URL. Leave empty to use the Home Assistant MQTT service automatically.

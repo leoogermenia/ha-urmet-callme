@@ -6,7 +6,7 @@ import { CallMe } from "./callme.js";
 import { Door } from "./ipercom.js";
 import { Go2rtcPorts } from "./go2rtc.js";
 import { startIngressServer } from "./ingress.js";
-import { logger, setLevel } from "./logger.js";
+import { logger, setLevel, setRedact } from "./logger.js";
 import { MicrophoneSwitch, MqttBridge } from "./mqtt.js";
 import { twoVoiceDoorRequests, twoVoiceGroupOf } from "./place.js";
 import { TwoVoiceDoor, TwoVoiceStation } from "./twoVoiceStation.js";
@@ -22,6 +22,7 @@ interface Config {
   mqttUser?: string;
   mqttPass?: string;
   logLevel: string;
+  redactLogs: boolean;
   doorbell: boolean;
   video: boolean;
   video2voiceAudio: boolean; // 2Voice camera: open the station's audio on every call (switch re-dials)
@@ -90,6 +91,7 @@ async function loadConfig(): Promise<Config> {
     mqttUser,
     mqttPass,
     logLevel: o.log_level || process.env.LOG_LEVEL || "info",
+    redactLogs: o.redact_logs ?? process.env.CALLME_REDACT_LOGS !== "false",
     doorbell: o.doorbell ?? process.env.CALLME_DOORBELL !== "false",
     video: o.video ?? process.env.CALLME_VIDEO === "true",
     video2voiceAudio: o.video_2voice_audio ?? process.env.VIDEO_2VOICE_AUDIO === "true",
@@ -121,6 +123,7 @@ async function loadConfig(): Promise<Config> {
 async function main() {
   const cfg = await loadConfig();
   setLevel(cfg.logLevel);
+  setRedact(cfg.redactLogs);
 
   // First-run friendliness: with no credentials there's nothing to connect to. Rather than exit
   // (which HA surfaces as an "unknown error"), start the status panel telling the user to configure

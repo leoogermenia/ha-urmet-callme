@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0-local.4
+
+- **`redact_logs` (on by default): the add-on log can be shared.** E-mail addresses, SIP user ids,
+  place / station / account ids, push-notification tokens, instance UUIDs, digest credentials and
+  public IP addresses are replaced with `[kind:xxxx]` tags; the same value gets the same tag all
+  through a log, so lines can still be followed. LAN addresses, versions and every other line stay.
+  The partial SIP password in the `SIP account =` line is hidden as well. Covers the add-on's own
+  log and the helper lines it forwards; go2rtc's own output and the helpers' raw stderr (liblinphone
+  warnings) are not filtered. Turn it off to see the raw values while debugging.
+
 ## 1.6.0-local.3
 
 - **Doorbell: log why a ring ended.** The doorbell listener now logs the `Reason` header of the

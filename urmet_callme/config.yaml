@@ -1,5 +1,5 @@
 name: Urmet CallMe (Unofficial)
-version: "1.6.0-local.3"
+version: "1.6.0-local.4"
 slug: urmet_callme
 description: Control your Urmet intercom from Home Assistant
 url: "https://github.com/leoogermenia/ha-urmet-callme"
@@ -40,6 +40,7 @@ options:
   doorbell: true
   video: false
   log_level: info
+  redact_logs: true
 schema:
   email: str
   password: password
@@ -60,6 +61,7 @@ schema:
   announce_max_seconds: "int(5,120)?"
   announce_ipercom_delay: "int(0,15)?"
   log_level: "list(debug|info|warn|error)?"
+  redact_logs: "bool?"
   mqtt_url: "str?"
   mqtt_username: "str?"
   mqtt_password: "password?"

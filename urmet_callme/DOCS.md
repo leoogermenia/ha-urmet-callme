@@ -444,8 +444,11 @@ on **Show unused optional configuration options** to set one.
 | `announce_ipercom_delay`                       | Ipercom announcements: seconds of silence before the clip, while the panel's speaker switches on (default `5`, `0`-`15`)                      |
 | `mqtt_url` / `mqtt_username` / `mqtt_password` | Optional; omit to use the HA MQTT service automatically                                                                                        |
 | `log_level`                                    | `debug` / `info` (default) / `warn` / `error`                                                                                                  |
+| `redact_logs`                                  | on by default: masks e-mails, SIP/place ids, push tokens and public IPs in the add-on log (`[kind:xxxx]` tags) so it can be shared; off shows raw values |
 
 ## Logging
+
+With `redact_logs` (on by default) the add-on log hides e-mail addresses, SIP and place ids, push tokens and public IP addresses behind short tags (`[email:3fa9]`); the same value always has the same tag. go2rtc's own lines and the helpers' raw stderr are not filtered, and the first lines of a log still show your LAN addresses.
 
 Everything is logged to the add-on log, timestamped and tagged by component
 (`[main] [cloud] [callme] [sip] [mqtt] [video]`, plus `[recv]` from the video receiver):

@@ -40,7 +40,7 @@ import { CallMe } from "./callme.js";
 import { listenControl, makeFifos, publishAddress, type ControlHandler } from "./cameraPipeline.js";
 import { Go2rtcPorts, Go2rtcProcess, go2rtcConfig, micFifo } from "./go2rtc.js";
 import { AvailableDevice } from "./ipercom.js";
-import { isDebug, logger } from "./logger.js";
+import { isDebug, logger, scrubIfOn } from "./logger.js";
 import { HelperCommand, parseRecvRing } from "./helperProtocol.js";
 import { isAlive, waitForExit } from "./proc.js";
 import { canonTopo, stableUuid } from "./util.js";
@@ -305,7 +305,7 @@ export class VideoService {
         out = out.slice(nl + 1);
         const ring = parseRecvRing(line);
         if (ring) this.onRecvRing(ring.held ? ring.panel : null);
-        else process.stdout.write(line + "\n");
+        else process.stdout.write(scrubIfOn(line) + "\n");
       }
     });
     this.recv.stdin?.on("error", () => {}); // EPIPE when recv dies; its exit handler respawns it
