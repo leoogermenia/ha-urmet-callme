@@ -427,6 +427,12 @@ async function main() {
 
   // Ingress panel (served through HA's authenticated proxy): the go2rtc camera UI when video is on,
   // otherwise blank (the entities/log already report status).
+  if (cfg.video)
+    log.info(
+      cfg.go2rtcPorts.localOnly
+        ? "go2rtc API and RTSP bound to 127.0.0.1 only (go2rtc_local_only)"
+        : "go2rtc API and RTSP listen on the LAN (set go2rtc_local_only to close them)",
+    );
   try {
     startIngressServer(cfg.video, cfg.go2rtcPorts.api);
   } catch (e) {

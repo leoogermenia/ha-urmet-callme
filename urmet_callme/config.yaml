@@ -2,8 +2,9 @@ name: Urmet CallMe (Unofficial)
 version: "1.6.0-local.1"
 slug: urmet_callme
 description: Control your Urmet intercom from Home Assistant
-url: "https://github.com/a-blaho/ha-urmet-callme"
-image: "ghcr.io/a-blaho/{arch}-addon-urmet-callme"
+url: "https://github.com/leoogermenia/ha-urmet-callme"
+# No `image:` on purpose: this fork publishes no prebuilt image, so the Supervisor builds the add-on
+# from the Dockerfile on the Home Assistant box.
 arch:
   - aarch64
   - amd64
