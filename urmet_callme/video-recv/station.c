@@ -231,6 +231,19 @@ static void camera_fail(const char *why) {
 
 /* ---- the ring ---- */
 
+/* Why a held ring ended, as far as the SIP signalling says: a proxy that forks the ring cancels the other
+ * branches with a Reason header ("Call completed elsewhere", cause 200) when another device answered,
+ * and nothing of the kind when it simply timed out. Only logged: it tells those two apart in the log. */
+static void log_ring_end(LinphoneCall *call, const char *message) {
+  const LinphoneErrorInfo *ei = call ? linphone_call_get_error_info(call) : NULL;
+  slog("[station] ring: ended (%s) reason: %s code=%d phrase='%s' protocol=%s\n",
+       message ? message : "",
+       ei ? linphone_reason_to_string(linphone_error_info_get_reason(ei)) : "?",
+       ei ? linphone_error_info_get_protocol_code(ei) : 0,
+       (ei && linphone_error_info_get_phrase(ei)) ? linphone_error_info_get_phrase(ei) : "",
+       (ei && linphone_error_info_get_protocol(ei)) ? linphone_error_info_get_protocol(ei) : "");
+}
+
 /* The ring call is gone (ended while held, or the answered ring ended). */
 static void ring_gone(void) {
   if (g_cam_on && (g_ring == NULL) && (!g_call || g_call_is_ring)) camera_off("the ring call ended, so did its picture");
@@ -289,7 +302,7 @@ static void on_call_state(LinphoneCore *lc, LinphoneCall *call,
     break;
   case LinphoneCallError: {
     if (call == g_ring) { /* the ring ended before anyone needed it (answered elsewhere / gave up) */
-      slog("[station] ring: ended (%s)\n", message ? message : "");
+      log_ring_end(call, message);
       linphone_call_unref(g_ring);
       g_ring = NULL;
       ring_gone();
@@ -313,7 +326,7 @@ static void on_call_state(LinphoneCore *lc, LinphoneCall *call,
   case LinphoneCallEnd:
   case LinphoneCallReleased:
     if (call == g_ring) {
-      slog("[station] ring: ended (%s)\n", message ? message : "");
+      log_ring_end(call, message);
       linphone_call_unref(g_ring);
       g_ring = NULL;
       ring_gone();

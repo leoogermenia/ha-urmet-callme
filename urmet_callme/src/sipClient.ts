@@ -460,7 +460,11 @@ export class SipClient {
         this.respondTo(inv.headers, 487, "Request Terminated", inv.toTag);
         this.invites.delete(callId);
       }
-      log.info(`inbound call ${callId} canceled/ended`);
+      // A Reason header (RFC 3326) on the CANCEL says why: a proxy that forks a call usually adds
+      // `SIP;cause=200;text="Call completed elsewhere"` when another device answered. Logged so a ring
+      // that was answered by someone else can be told apart from one nobody picked up.
+      const why = headers["reason"];
+      log.info(`inbound call ${callId} canceled/ended${why ? ` (Reason: ${why})` : " (no Reason header)"}`);
     } else if (method === "BYE") {
       this.respondTo(headers, 200, "OK");
       this.invites.delete(callId);

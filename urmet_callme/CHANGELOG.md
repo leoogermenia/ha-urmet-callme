@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0-local.3
+
+- **Doorbell: log why a ring ended.** The doorbell listener now logs the `Reason` header of the
+  CANCEL that ends a ring (`inbound call … canceled/ended (Reason: …)`), and the station helper logs
+  the SIP reason of a held ring that ended (`[station] ring: ended … reason: … code=… phrase=…`).
+  Diagnostics only: a forking proxy usually says "Call completed elsewhere" when another device
+  answered, which would let Home Assistant tell that apart from a ring nobody picked up.
+
 ## 1.6.0-local.2
 
 - **2Voice: a camera call placed right after another one ended now waits out the station's release
